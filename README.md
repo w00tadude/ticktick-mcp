@@ -6,9 +6,36 @@
 
 ![](images/ticktick_img.webp)
 
+## Fork status
+
+This is a fork of [`jen6/ticktick-mcp`](https://github.com/jen6/ticktick-mcp) carrying bug fixes and features not yet merged upstream. The fork's `main` tracks upstream; changes live on the branches listed below.
+
+### Bug fixes (open upstream PRs)
+
+| PR | Branch | Summary |
+|----|--------|---------|
+| [jen6/ticktick-mcp#10](https://github.com/jen6/ticktick-mcp/pull/10) | `fix/update-task-preserve-fields` | `update_task` wiped every field omitted from the payload because the partial input was sent raw. Now fetches the existing task, merges only `exclude_unset=True` fields, filters to API-accepted fields, and normalises `reminders` to trigger-string form. |
+| [jen6/ticktick-mcp#11](https://github.com/jen6/ticktick-mcp/pull/11) | `fix/create-task-preserve-fields` | `create_task` silently dropped `dueDate`, `reminders` and `priority` because `ticktick-py`'s `builder()` only populates dates when `startDate` is set. Re-injects missing fields after `builder()`. |
+
+### Features (open upstream PRs)
+
+| PR | Branch | Summary |
+|----|--------|---------|
+| [jen6/ticktick-mcp#12](https://github.com/jen6/ticktick-mcp/pull/12) | `feature/read-after-write-verification` | Verify the API persisted what was sent on create/update/complete; surface mismatches via `_verification_warnings`. |
+| [jen6/ticktick-mcp#14](https://github.com/jen6/ticktick-mcp/pull/14) | `feature/completion-tracking` | Idempotent session-start completion check backed by local SQLite (`ticktick_get_unprocessed_completions` / `ticktick_mark_completion_processed`). |
+| [jen6/ticktick-mcp#15](https://github.com/jen6/ticktick-mcp/pull/15) | `feature/day-of-week-validation` | Require `expectedDayOfWeek` when `dueDate` is set; reject date/day-name mismatches locally. |
+| [jen6/ticktick-mcp#16](https://github.com/jen6/ticktick-mcp/pull/16) | `feature/dateless-task-warning` | Warn when a task is created without a `dueDate` (such tasks don't trigger TickTick reminders). |
+
+### Open upstream PRs on dependency `ticktick-py`
+
+| PR | Summary |
+|----|---------|
+| [jen6/ticktick-py#1](https://github.com/jen6/ticktick-py/pull/1) | `get_by_id` crashed with `TypeError` when `projectGroups` is `None` (user has no project folders), breaking most write operations. |
+| [jen6/ticktick-py#2](https://github.com/jen6/ticktick-py/pull/2) | `convert_local_time_to_utc` stripped `tzinfo` and re-localised as naive, shifting tz-aware inputs by one hour. The MCP's `create_task`/`update_task` fixes above assume this is fixed to produce correct UTC wall times. |
+
+---
+
 Enhance your TickTick workflow with this MCP server. Built upon the `ticktick-py` library, it offers significantly improved filtering capabilities, allowing AI assistants and MCP-compatible applications (like Claude Desktop, VS Code Agent Mode, or `mcp-use`) to interact with your tasks with greater precision and power.
-
-
 
 ## ✨ Features
 
