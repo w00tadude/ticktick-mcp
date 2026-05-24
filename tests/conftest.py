@@ -13,7 +13,7 @@ from pathlib import Path
 # Patch sys.argv before any ticktick_mcp module is imported
 sys.argv = ["pytest", "--dotenv-dir", "/tmp/ticktick-mcp-test"]
 
-# Pre-create a fake config module so that importing ticktick_mcp.client
+# Pre-create a fake config module so that importing ticktick_mcp modules
 # doesn't trigger the real config (which calls parse_args and sys.exit)
 fake_config = types.ModuleType("ticktick_mcp.config")
 fake_config.CLIENT_ID = "fake_client_id"
