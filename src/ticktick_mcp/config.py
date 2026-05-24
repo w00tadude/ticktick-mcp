@@ -18,8 +18,9 @@ parser = argparse.ArgumentParser(description="Run the TickTick MCP server, speci
 parser.add_argument(
     "--dotenv-dir",
     type=str,
-    help="Path to the directory containing the .env file. Defaults to '~/.config/ticktick-mcp'.",
-    default="~/.config/ticktick-mcp" # Default value set
+    help="Path to the directory containing the .env file. Falls back to the "
+         "TICKTICK_MCP_DOTENV_DIR environment variable, then to '~/.config/ticktick-mcp'.",
+    default=os.environ.get("TICKTICK_MCP_DOTENV_DIR", "~/.config/ticktick-mcp")
 )
 
 # Parse arguments

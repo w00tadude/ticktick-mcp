@@ -81,7 +81,7 @@ This server utilizes the unofficial [`ticktick-py` library](https://lazeroffmich
 2. **Environment Variables:** The server requires the TickTick API credentials you just obtained, plus your TickTick login details. By default, it looks for a `.env` file located at `~/.config/ticktick-mcp/.env`.
     * The server *might* create the `~/.config/ticktick-mcp/` directory if it doesn't exist, but it's safer to create it manually.
     * You **must create the `.env` file manually** within that directory.
-    * Alternatively, you can specify a different directory using the `--dotenv-dir` command-line argument *only* when running the server directly via Python (see "Running the Server" below).
+    * Alternatively, you can point the server at a different directory with either the `--dotenv-dir` command-line argument or the `TICKTICK_MCP_DOTENV_DIR` environment variable (the CLI argument takes precedence). The environment variable is convenient for MCP client configs, which expose an `env` block but not custom CLI args.
  
     The `.env` file should contain:
  ```dotenv
