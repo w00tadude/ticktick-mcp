@@ -10,7 +10,7 @@ from ticktick_mcp.tools.task_tools import ticktick_create_task
 
 def run(coro):
     """Helper to run an async function synchronously."""
-    return asyncio.get_event_loop().run_until_complete(coro)
+    return asyncio.run(coro)
 
 
 # --- Fixtures ---
@@ -52,6 +52,7 @@ class TestCreateTaskBuilderMissingFields:
                 projectId="proj123",
                 startDate="2024-08-01T09:00:00+00:00",
                 dueDate="2024-08-01T17:00:00+00:00",
+                expectedDayOfWeek="Thursday",
                 timeZone="Europe/London",
             ))
 
@@ -161,6 +162,7 @@ class TestCreateTaskBuilderFieldsPreserved:
                 title="Test task",
                 startDate="2024-08-01T09:00:00+00:00",
                 dueDate="2024-08-01T17:00:00+00:00",
+                expectedDayOfWeek="Thursday",
             ))
 
         created_dict = mock_client.task.create.call_args[0][0]
@@ -290,6 +292,7 @@ class TestCreateTaskTimezoneDefault:
             result = run(ticktick_create_task(
                 title="Task",
                 dueDate="2024-08-01T17:00:00+01:00",
+                expectedDayOfWeek="Thursday",
             ))
 
         mock_convert.assert_called_once()

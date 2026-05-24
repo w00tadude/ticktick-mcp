@@ -10,7 +10,7 @@ from ticktick_mcp.tools.task_tools import update_task, TaskObject
 
 def run(coro):
     """Helper to run an async function synchronously."""
-    return asyncio.get_event_loop().run_until_complete(coro)
+    return asyncio.run(coro)
 
 
 # --- Fixtures ---
@@ -89,6 +89,7 @@ class TestUpdateTaskPartialUpdate:
             id="task123",
             projectId="proj456",
             dueDate="2024-09-01T17:00:00+00:00",
+            expectedDayOfWeek="Sunday",
         )
 
         with patch(
