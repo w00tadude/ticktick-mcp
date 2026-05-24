@@ -8,30 +8,34 @@
 
 ## Fork status
 
-This is a fork of [`jen6/ticktick-mcp`](https://github.com/jen6/ticktick-mcp) carrying bug fixes and features not yet merged upstream. The fork's `main` tracks upstream; changes live on the branches listed below.
+This is a **maintained fork** of [`jen6/ticktick-mcp`](https://github.com/jen6/ticktick-mcp), originally created by [@jen6](https://github.com/jen6). Upstream has had no commits since 2025-07-23, and a maintenance-status enquiry ([jen6/ticktick-mcp#17](https://github.com/jen6/ticktick-mcp/issues/17), opened 2026-04-26) went unanswered, so this fork is now maintained independently.
 
-### Bug fixes (open upstream PRs)
+The fork's `main` carries all the fixes and features listed below and depends on the matching [`partymola/ticktick-py`](https://github.com/partymola/ticktick-py) fork. Each change is also filed upstream as a pull request (still open) in case upstream resumes; those are linked below for provenance.
 
-| PR | Branch | Summary |
-|----|--------|---------|
-| [jen6/ticktick-mcp#10](https://github.com/jen6/ticktick-mcp/pull/10) | `fix/update-task-preserve-fields` | `update_task` wiped every field omitted from the payload because the partial input was sent raw. Now fetches the existing task, merges only `exclude_unset=True` fields, filters to API-accepted fields, and normalises `reminders` to trigger-string form. |
-| [jen6/ticktick-mcp#11](https://github.com/jen6/ticktick-mcp/pull/11) | `fix/create-task-preserve-fields` | `create_task` silently dropped `dueDate`, `reminders` and `priority` because `ticktick-py`'s `builder()` only populates dates when `startDate` is set. Re-injects missing fields after `builder()`. |
+### Bug fixes
 
-### Features (open upstream PRs)
+| Upstream PR | Summary |
+|----|---------|
+| [jen6/ticktick-mcp#10](https://github.com/jen6/ticktick-mcp/pull/10) | `update_task` wiped every field omitted from the payload because the partial input was sent raw. Now fetches the existing task, merges only `exclude_unset=True` fields, filters to API-accepted fields, and normalises `reminders` to trigger-string form. |
+| [jen6/ticktick-mcp#11](https://github.com/jen6/ticktick-mcp/pull/11) | `create_task` silently dropped `dueDate`, `reminders` and `priority` because `ticktick-py`'s `builder()` only populates dates when `startDate` is set. Re-injects missing fields after `builder()`. |
 
-| PR | Branch | Summary |
-|----|--------|---------|
-| [jen6/ticktick-mcp#12](https://github.com/jen6/ticktick-mcp/pull/12) | `feature/read-after-write-verification` | Verify the API persisted what was sent on create/update/complete; surface mismatches via `_verification_warnings`. |
-| [jen6/ticktick-mcp#14](https://github.com/jen6/ticktick-mcp/pull/14) | `feature/completion-tracking` | Idempotent session-start completion check backed by local SQLite (`ticktick_get_unprocessed_completions` / `ticktick_mark_completion_processed`). |
-| [jen6/ticktick-mcp#15](https://github.com/jen6/ticktick-mcp/pull/15) | `feature/day-of-week-validation` | Require `expectedDayOfWeek` when `dueDate` is set; reject date/day-name mismatches locally. |
-| [jen6/ticktick-mcp#16](https://github.com/jen6/ticktick-mcp/pull/16) | `feature/dateless-task-warning` | Warn when a task is created without a `dueDate` (such tasks don't trigger TickTick reminders). |
+### Features
 
-### Open upstream PRs on dependency `ticktick-py`
+| Upstream PR | Summary |
+|----|---------|
+| [jen6/ticktick-mcp#12](https://github.com/jen6/ticktick-mcp/pull/12) | Verify the API persisted what was sent on create/update/complete; surface mismatches via `_verification_warnings`. |
+| [jen6/ticktick-mcp#14](https://github.com/jen6/ticktick-mcp/pull/14) | Idempotent session-start completion check backed by local SQLite (`ticktick_get_unprocessed_completions` / `ticktick_mark_completion_processed`). |
+| [jen6/ticktick-mcp#15](https://github.com/jen6/ticktick-mcp/pull/15) | Require `expectedDayOfWeek` when `dueDate` is set; reject date/day-name mismatches locally. |
+| [jen6/ticktick-mcp#16](https://github.com/jen6/ticktick-mcp/pull/16) | Warn when a task is created without a `dueDate` (such tasks don't trigger TickTick reminders). |
 
-| PR | Summary |
+### Dependency fixes (`ticktick-py`)
+
+`main` depends on [`partymola/ticktick-py`](https://github.com/partymola/ticktick-py), which carries these fixes (also filed upstream):
+
+| Upstream PR | Summary |
 |----|---------|
 | [jen6/ticktick-py#1](https://github.com/jen6/ticktick-py/pull/1) | `get_by_id` crashed with `TypeError` when `projectGroups` is `None` (user has no project folders), breaking most write operations. |
-| [jen6/ticktick-py#2](https://github.com/jen6/ticktick-py/pull/2) | `convert_local_time_to_utc` stripped `tzinfo` and re-localised as naive, shifting tz-aware inputs by one hour. The MCP's `create_task`/`update_task` fixes above assume this is fixed to produce correct UTC wall times. |
+| [jen6/ticktick-py#2](https://github.com/jen6/ticktick-py/pull/2) | `convert_local_time_to_utc` stripped `tzinfo` and re-localised as naive, shifting tz-aware inputs by one hour. The MCP's `create_task`/`update_task` fixes rely on this to produce correct UTC wall times. |
 
 ---
 
