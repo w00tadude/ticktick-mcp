@@ -12,6 +12,7 @@ from ..mcp_instance import mcp
 from ..client import TickTickClientSingleton
 # Import helpers
 from ..helpers import format_response, require_ticktick_client, _get_all_tasks_from_ticktick, ToolLogicError
+from ..verification import verify_mutation as _verify_mutation
 
 # Type Hints (can be shared or moved)
 TaskId = str
@@ -309,6 +310,11 @@ async def ticktick_create_task(
         created_task = client.task.create(task_dict)
         logging.info(f"Successfully created task: {created_task.get('id')}")
 
+        # Read-after-write verification
+        mismatches = _verify_mutation('create', task_dict, created_task)
+        if mismatches:
+            created_task['_verification_warnings'] = mismatches
+
         # Warn when a task is created without a due date
         if not dueDate and isinstance(created_task, dict):
             created_task.setdefault("_verification_warnings", []).append(
@@ -450,6 +456,12 @@ async def update_task(
 
         updated_task = client.task.update(filtered_task)
         logging.info(f"Successfully updated task ID: {task_id}")
+
+        # Read-after-write verification (only check fields that were explicitly changed)
+        mismatches = _verify_mutation('update', update_fields, updated_task)
+        if mismatches:
+            updated_task['_verification_warnings'] = mismatches
+
         return format_response(updated_task)
     except Exception as e:
         logging.error(f"Failed to update task {task_id}: {e}", exc_info=True)
@@ -457,13 +469,16 @@ async def update_task(
 
 @mcp.tool()
 @require_ticktick_client
-async def ticktick_delete_tasks(task_ids: Union[str, List[str]]) -> str:
+async def ticktick_delete_tasks(task_ids: Union[str, List[str]], project_id: Optional[str] = None) -> str:
     """
     Deletes one or more tasks using their IDs.
 
     Args:
         task_ids (Union[str, List[str]]): A single task ID string or a list of task ID strings.
                                          Required. Each ID must be a valid TickTick task ID.
+        project_id (str, optional): Project ID for the task(s). Required when deleting completed tasks
+                                    (completed tasks are not in local state and cannot be looked up by ID alone).
+                                    When provided, tasks not found in local state will be deleted using this project ID.
 
     Returns:
         A JSON string with one of the following structures:
@@ -493,10 +508,17 @@ async def ticktick_delete_tasks(task_ids: Union[str, List[str]]) -> str:
             "task_ids": ["task_id_abc", "task_id_def", "task_id_ghi"]
         }
 
+        Delete a completed task (provide project_id since it's not in local state):
+        {
+            "task_ids": "completed_task_id_456",
+            "project_id": "project_id_789"
+        }
+
     Agent Usage Guide:
         - Use this tool when users request to "delete/remove/clear a task or tasks"
         - Always confirm with the user before deleting multiple tasks
         - If some IDs can't be found, explain to the user which tasks couldn't be deleted
+        - For completed tasks, you must provide project_id (use ticktick_filter_tasks to find it first)
         - Example mapping:
           "Delete my grocery shopping task" →
           First find the task ID using ticktick_filter_tasks with appropriate criteria
@@ -516,6 +538,10 @@ async def ticktick_delete_tasks(task_ids: Union[str, List[str]]) -> str:
             # Check if it looks like a task object (has projectId and title)
             if obj and isinstance(obj, dict) and obj.get('projectId') and obj.get('title') is not None:
                 tasks_to_delete.append(obj)
+            elif project_id:
+                # Task not in local state (e.g. completed) but we have the project ID,
+                # so we can construct a minimal dict for the delete API
+                tasks_to_delete.append({'id': tid, 'projectId': project_id})
             else:
                 if obj is None:
                     missing_ids.append(tid)
@@ -537,7 +563,7 @@ async def ticktick_delete_tasks(task_ids: Union[str, List[str]]) -> str:
                  return format_response({"message": "No task IDs provided.", "status": "error"})
             else:
                  return format_response({
-                     "message": "No valid tasks found for the provided ID(s) to delete.",
+                     "message": "No valid tasks found for the provided ID(s) to delete. For completed tasks, provide the project_id parameter.",
                      "status": "not_found",
                      "missing_ids": missing_ids,
                      "invalid_ids": invalid_ids
@@ -668,7 +694,14 @@ async def ticktick_complete_task(task_id: str) -> str:
              return format_response(updated_task_obj)
         else:
              logging.warning(f"Completed task {task_id}, but refetch failed or status unchanged. Result: {updated_task_obj}")
-             return format_response(completed_task_result if completed_task_result else {"warning": "Completion API call succeeded but task status verification failed.", "task_id": task_id})
+             warning_response = completed_task_result if completed_task_result else {}
+             if not isinstance(warning_response, dict):
+                 warning_response = {}
+             warning_response['_verification_warnings'] = [
+                 f"Completion API call succeeded but read-after-write verification failed: "
+                 f"task {task_id} status is still {updated_task_obj.get('status') if updated_task_obj else 'unknown'} (expected completed)"
+             ]
+             return format_response(warning_response)
 
     except Exception as e:
         logging.error(f"Failed to complete task {task_id}: {e}", exc_info=True)
